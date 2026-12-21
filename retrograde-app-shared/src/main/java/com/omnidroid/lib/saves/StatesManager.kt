@@ -210,7 +210,7 @@ class StatesManager(
             }
             if (rawBytes == null) return@runCatchingWithRetry null
 
-            val uncompressed = rawBytes.decompressGzipIfNeeded()
+            val uncompressed = rawBytes.decompressGzipIfNeeded(coreName)
             if (uncompressed.isEmpty()) throw IOException("Save state is empty")
 
             val metaBytes =
@@ -337,11 +337,12 @@ class StatesManager(
             baos.toByteArray()
         }
 
-    private fun ByteArray.decompressGzipIfNeeded(): ByteArray {
+    private fun ByteArray.decompressGzipIfNeeded(coreName: String): ByteArray {
+        val ps2 = coreName == CoreID.ARMSX2.coreName
         if (size >= 2 && this[0] == 0x1f.toByte() && this[1] == 0x8b.toByte()) {
-            return GZIPInputStream(ByteArrayInputStream(this)).use { it.readBytes() }
+            return GZIPInputStream(ByteArrayInputStream(this)).use { if (ps2) Ps2State.read(it) else it.readBytes() }
         }
-        return this
+        return if (ps2) Ps2State.compact(this) else this
     }
 
     private fun getAutoSaveFileName(game: Game) = "${game.fileName}.state"

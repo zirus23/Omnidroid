@@ -6,6 +6,7 @@ import com.omnidroid.app.mobile.feature.game.GameService
 import com.omnidroid.app.mobile.feature.settings.SettingsManager
 import com.omnidroid.app.shared.game.view.takeScreenshot
 import com.omnidroid.common.graphics.GraphicsUtils
+import com.omnidroid.lib.library.CoreID
 import com.omnidroid.lib.library.GameSystem
 import com.omnidroid.lib.library.SystemCoreConfig
 import com.omnidroid.lib.library.db.entity.Game
@@ -14,6 +15,7 @@ import com.omnidroid.lib.ra.HardcorePolicy
 import com.omnidroid.lib.ra.RaSaveStateProgressCodec
 import com.omnidroid.lib.ra.RetroAchievementsEngine
 import com.omnidroid.lib.saves.IncompatibleStateException
+import com.omnidroid.lib.saves.Ps2State
 import com.omnidroid.lib.saves.SaveState
 import com.omnidroid.lib.saves.SavesManager
 import com.omnidroid.lib.saves.StatesManager
@@ -318,7 +320,8 @@ class GameViewModelSaves(
             } else {
                 0
             }
-        val stateBytes = retroGameView.serializeState(useEmulationThread)?.takeIf { it.isNotEmpty() } ?: return null
+        val bytes = retroGameView.serializeState(useEmulationThread)?.takeIf { it.isNotEmpty() } ?: return null
+        val stateBytes = if (systemCoreConfig.coreID == CoreID.ARMSX2) Ps2State.compact(bytes) else bytes
         val encodedBytes =
             if (!hardcorePolicy.isHardcoreActive && raEngine.isModuleLoaded()) {
                 RaSaveStateProgressCodec.wrap(stateBytes, raEngine.serializeProgress())

@@ -177,5 +177,19 @@ class StatesManagerTest {
             assertTrue(runCatching { SavesManager(directories).setSaveRAM(game, byteArrayOf(1)) }.isFailure)
         }
 
+    @Test
+    fun ps2StatesLoadWithoutTheCoreUnusedBufferAndOtherCoresAreUntouched() =
+        runBlocking {
+            val zip = byteArrayOf(0x50, 0x4b, 3, 4) + ByteArray(4092) { it.toByte() }
+            val state = ByteArray(8) { (zip.size.toLong() shr 8 * it).toByte() } + zip
+            // As older versions stored it: the whole buffer the core handed over.
+            val padded = SaveState(state.copyOf(8 * 1024 * 1024), SaveState.Metadata())
+            val ps2Game = game.copy(fileName = "Game (USA).chd", systemId = "ps2")
+            manager.setAutoSave(ps2Game, CoreID.ARMSX2, padded)
+            assertArrayEquals(state, manager.getAutoSave(ps2Game, CoreID.ARMSX2)!!.state)
+            manager.setAutoSave(game, core, padded)
+            assertArrayEquals(padded.state, manager.getAutoSave(game, core)!!.state)
+        }
+
     private fun state(number: Int) = SaveState(byteArrayOf(number.toByte()), SaveState.Metadata())
 }
